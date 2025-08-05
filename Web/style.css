@@ -1,0 +1,475 @@
+/* --- style.css (Versão Final com Ajustes de Fonte e Separadores) --- */
+
+body {
+    font-family: sans-serif;
+    margin: 20px;
+    background-color: #f4f4f4;
+    color: #333;
+    font-size: 1.05em; /* Aumentado ligeiramente */
+}
+
+.container {
+    width: 95%; /* Definido para ocupar 95% da largura da tela */
+    max-width: 2000px; /* Aumentado o max-width para permitir que se expanda mais em telas grandes */
+    margin: 0 auto;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+h1, h2 {
+    color: #0056b3;
+    text-align: center;
+}
+
+h3 {
+    color: #0056b3;
+    text-align: left;
+    font-size: 1.2em; /* Aumentado */
+}
+
+section {
+    margin-bottom: 30px;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+input, button, select, textarea {
+    font-size: 1.05em; /* Aumentado para controles e botões */
+    padding: 9px;
+    margin-right: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    width: calc(100% - 130px);
+    box-sizing: border-box;
+    margin-bottom: 10px;
+}
+
+button {
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+    border: none;
+    width: auto;
+    padding: 9px 14px;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+/* Regras específicas para inputs de arquivo e botões de importação */
+#import-section-geral input,
+#import-section-em input,
+#import-section-frequenciaHL input,
+#import-section-frequenciaPercentual input,
+#import-section-pagamentos input,
+#import-section-movimentados-multimatriculas input,
+#import-section-intrarede input {
+    width: calc(100% - 10px);
+    margin-bottom: 15px;
+}
+#import-section-geral button,
+#import-section-em button,
+#import-section-frequenciaHL button,
+#import-section-frequenciaPercentual button,
+#import-section-pagamentos button,
+#import-section-movimentados-multimatriculas button,
+#import-section-intrarede button {
+    width: 100%;
+}
+
+#query-section input, #query-section button {
+    width: calc(100% - 10px);
+}
+
+.query-results-container {
+    display: block;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.result-panel {
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 15px;
+    background-color: #e9ecef;
+    border-radius: 5px;
+    box-sizing: border-box;
+    border-bottom: 2px solid #ccc; /* Adicionando borda inferior para separação visível */
+}
+
+.result-panel:last-child {
+    margin-bottom: 0;
+    border-bottom: none; /* Remove a borda da última seção para não ter um separador no final */
+}
+
+.result-panel p.update-date-info {
+    font-weight: bold;
+    margin-bottom: 15px;
+    text-align: left;
+    font-size: 1.15em; /* Aumentado */
+}
+
+.result-panel p {
+    margin: 5px 0;
+    font-size: 1.05em; /* Aumentado */
+}
+
+.result-panel table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.result-panel th {
+    border: 1px solid #ddd;
+    padding: 7px;
+    background-color: #f2f2f2;
+    font-weight: bold;
+    text-align: left;
+    font-size: 1.05em; /* Aumentado */
+}
+
+.result-panel td {
+    border: 1px solid #ddd;
+    padding: 7px;
+    text-align: left;
+    font-size: 1.05em; /* Aumentado */
+}
+
+.student-result-card {
+    border: 1px solid #007bff;
+    border-radius: 5px;
+    padding: 15px;
+    margin-top: 15px;
+    background-color: #f8fafd;
+}
+
+.student-separator {
+    border: 0;
+    height: 1px;
+    background-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 86, 179, 0.75), rgba(0, 0, 0, 0));
+    margin: 25px 0;
+}
+
+/* Container para a tabela de pagamentos com rolagem e cabeçalho fixo */
+.pagamentos-table-container {
+    max-height: 300px;
+    overflow-y: auto;
+    overflow-x: auto;
+    margin-top: 15px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+    position: relative;
+}
+
+.pagamentos-table-container table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0;
+    table-layout: fixed;
+    min-width: 900px;
+}
+
+.pagamentos-table-container thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #f2f2f2;
+    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);
+}
+
+.pagamentos-table-container th {
+    font-size: 0.85em; /* Aumentado */
+    white-space: normal;
+    word-wrap: break-word;
+    overflow: visible;
+    text-overflow: clip;
+    background-color: #f2f2f2;
+    border: 1px solid #ddd;
+}
+
+.pagamentos-table-container td {
+    font-size: 0.95em; /* Aumentado */
+    word-wrap: break-word;
+    white-space: normal;
+    border: 1px solid #ddd;
+}
+
+/* Larguras específicas para as colunas da tabela de pagamentos */
+/* Total: 100% */
+.pagamentos-table-container th:nth-child(1), .pagamentos-table-container td:nth-child(1) { width: 12%; }
+.pagamentos-table-container th:nth-child(2), .pagamentos-table-container td:nth-child(2) { width: 10%; }
+.pagamentos-table-container th:nth-child(3), .pagamentos-table-container td:nth-child(3) { width: 12%; }
+.pagamentos-table-container th:nth-child(4), .pagamentos-table-container td:nth-child(4) { width: 12%; }
+.pagamentos-table-container th:nth-child(5), .pagamentos-table-container td:nth-child(5) { width: 12%; }
+.pagamentos-table-container th:nth-child(6), .pagamentos-table-container td:nth-child(6) { width: 12%; }
+.pagamentos-table-container th:nth-child(7), .pagamentos-table-container td:nth-child(7) { width: 15%; }
+.pagamentos-table-container th:nth-child(8), .pagamentos-table-container td:nth-child(8) { width: 15%; }
+.pagamentos-table-container th:nth-child(9), .pagamentos-table-container td:nth-child(9) { width: 10%; }
+.pagamentos-table-container th:nth-child(10), .pagamentos-table-container td:nth-child(10) { width: 10%; }
+
+/* Estilo para a mensagem de CPF ausente */
+.missing-cpf-message {
+    font-family: Arial, sans-serif;
+    font-size: 13pt; /* Aumentado */
+    color: red;
+    font-weight: bold;
+    text-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
+    animation: pulse-glow 1.5s infinite alternate;
+}
+
+/* Definição da animação de brilho */
+@keyframes pulse-glow {
+    from {
+        text-shadow: 0 0 5px rgba(255, 0, 0, 0.5), 0 0 8px rgba(255, 0, 0, 0.3);
+        opacity: 1;
+    }
+    to {
+        text-shadow: 0 0 15px rgba(255, 0, 0, 1), 0 0 25px rgba(255, 0, 0, 0.8), 0 0 35px rgba(255, 0, 0, 0.6);
+        opacity: 0.8;
+    }
+}
+
+/* Estilos para autenticação */
+#auth-section {
+    margin-bottom: 30px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    text-align: center;
+}
+
+#auth-section h2 {
+    color: #007bff;
+    margin-bottom: 20px;
+}
+
+#auth-section input {
+    width: calc(100% - 20px);
+    max-width: 300px;
+    padding: 9px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    font-size: 1.05em; /* Aumentado */
+}
+
+#auth-section button {
+    width: 100%;
+    max-width: 300px;
+    padding: 9px 14px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+#auth-section p {
+    margin-top: 15px;
+    font-size: 0.95em; /* Aumentado */
+}
+
+#auth-section a {
+    color: #007bff;
+    text-decoration: none;
+}
+
+#auth-section a:hover {
+    text-decoration: underline;
+}
+
+.error-message {
+    color: red;
+    font-weight: bold;
+    margin-top: 10px;
+    min-height: 1.2em;
+    font-size: 1.05em; /* Aumentado */
+}
+
+/* NOVOS ESTILOS PARA TÍTULOS DE PAINÉIS DE RESULTADO */
+.result-panel .panel-title {
+    text-align: center;
+    text-transform: uppercase;
+    font-size: 1.35em; /* Aumentado */
+    color: #0056b3;
+    margin-bottom: 15px;
+}
+
+/* Estilos para a Tabela de Frequência (Etapa 3) */
+.frequencia-table-container {
+    max-height: 200px;
+    overflow-y: auto;
+    overflow-x: auto;
+    margin-top: 15px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+}
+
+.frequencia-table-container table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    min-width: 600px;
+}
+
+.frequencia-table-container th,
+.frequencia-table-container td {
+    border: 1px solid #ddd;
+    padding: 7px;
+    text-align: center;
+    font-size: 0.95em; /* Aumentado */
+    word-wrap: break-word;
+}
+
+.frequencia-table-container thead th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.frequencia-note {
+    font-size: 0.9em; /* Aumentado */
+    color: #666;
+    margin-top: 10px;
+    text-align: left;
+}
+
+/* Estilos específicos para status de pagamento */
+.status-pago {
+    color: green;
+    font-weight: bold;
+}
+
+.status-bloqueado {
+    color: red;
+    font-weight: bold;
+}
+
+/* NOVOS ESTILOS PARA ABAS */
+.tabs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #007bff;
+}
+
+.tab-button {
+    background-color: #f2f2f2;
+    color: #007bff;
+    border: none;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-size: 1.05em; /* Aumentado */
+    font-weight: bold;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    margin-right: 2px;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    flex-grow: 1;
+    max-width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tab-button:hover:not(.active) {
+    background-color: #e9ecef;
+}
+
+.tab-button.active {
+    background-color: #007bff;
+    color: white;
+    border-bottom: none;
+    pointer-events: none;
+}
+
+.tab-content {
+    display: none;
+    padding: 20px 0;
+    border: 1px solid #ddd;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    background-color: #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* Ajustes para a seção de importação e consulta dentro das abas */
+.tab-content section {
+    border: none;
+    padding: 0;
+    margin-bottom: 0;
+}
+.tab-content section h2 {
+    text-align: left;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+/* NOVOS ESTILOS PARA CAIXAS DE DADOS (CONSULTAR ESTUDANTE) */
+.grid-results-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 12px;
+    margin-top: 15px;
+    padding: 8px;
+    background-color: #f0f4f7;
+    border-radius: 8px;
+    box-shadow: inset 0 0 8px rgba(0,0,0,0.08);
+}
+
+.data-box {
+    background-color: #ffffff;
+    border: 1px solid #e0e6eb;
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.data-label {
+    font-size: 0.85em; /* Aumentado */
+    color: #6c757d;
+    margin-bottom: 3px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.data-value {
+    font-size: 1.15em; /* Aumentado */
+    color: #343a40;
+    font-weight: 600;
+    word-wrap: break-word;
+    white-space: normal;
+}
+
+/* Responsividade para o grid de resultados */
+@media (max-width: 768px) {
+    .grid-results-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Ajustes para o student-result-card quando dentro do grid */
+.student-result-card {
+    border: none;
+    padding: 0;
+    background-color: transparent;
+    margin-top: 0;
+}

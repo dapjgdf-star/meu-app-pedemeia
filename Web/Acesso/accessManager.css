@@ -1,0 +1,35 @@
+/* Estilo para o container que segura as tags de INEP */
+#profile-ineps {
+    display: flex;
+    flex-wrap: wrap; /* Permite que as tags quebrem a linha */
+    gap: 8px; /* Espaçamento entre as tags */
+    align-items: center;
+    padding-top: 5px;
+}
+
+/* Estilo base para todas as tags de INEP */
+.inep-tag {
+    background-color: #e0e0e0; /* Cinza claro */
+    color: #333;
+    padding: 4px 10px;
+    border-radius: 15px; /* Bordas arredondadas para o formato de pílula */
+    font-size: 0.9em;
+    font-family: monospace; /* Fonte monoespaçada para números */
+    white-space: nowrap;
+}
+
+/* Estilo específico para as tags de INEPs que já foram atribuídos */
+.inep-tag.assigned {
+    background-color: #e8f5e9; /* Fundo verde bem claro */
+    color: #2e7d32; /* Verde escuro */
+    font-weight: bold;
+    border: 1px solid #a5d6a7;
+}
+
+/* Estilo para o contador em expoente */
+.inep-tag sup {
+    font-size: 0.8em;
+    vertical-align: super;
+    margin-left: 2px;
+    font-weight: normal;
+}

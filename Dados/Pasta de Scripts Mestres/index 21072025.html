@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programa Pé-de-Meia</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Gerenciador de Alunos Pé-de-Meia</h1>
+
+        <div id="auth-section">
+            <div id="login-form">
+                <h2>Login</h2>
+                <input type="email" id="loginEmail" placeholder="E-mail">
+                <input type="password" id="loginPassword" placeholder="Senha">
+                <button id="loginButton">Entrar</button>
+                <p>Não tem uma conta? <a href="#" id="showRegister">Cadastre-se</a></p>
+                <p id="loginError" class="error-message"></p>
+            </div>
+
+            <div id="register-form" style="display:none;">
+                <h2>Cadastro</h2>
+                <input type="email" id="registerEmail" placeholder="E-mail">
+                <input type="password" id="registerPassword" placeholder="Senha">
+                <button id="registerButton">Cadastrar</button>
+                <p>Já tem uma conta? <a href="#" id="showLogin">Fazer Login</a></p>
+                <p id="registerError" class="error-message"></p>
+            </div>
+
+            <div id="user-info" style="display:none;">
+                <h2>Bem-vindo(a)!</h2>
+                <p>Logado como: <span id="userEmailDisplay"></span></p>
+                <button id="logoutButton">Sair</button>
+            </div>
+        </div>
+
+        <div id="main-content-area" style="display:none;">
+            <section id="import-section-geral">
+                <h2>Importar Dados Gerais (XLSX/CSV)</h2>
+                <input type="file" id="fileInputGeral" accept=".xlsx,.csv">
+                <button id="importButtonGeral">Importar Dados Gerais</button>
+                <p id="importStatusGeral"></p>
+            </section>
+
+            <section id="import-section-em">
+                <h2>Importar Dados Ensino Médio (XLSX/CSV)</h2>
+                <input type="file" id="fileInputEM" accept=".xlsx,.csv">
+                <button id="importButtonEM">Importar Dados Ensino Médio</button>
+                <p id="importStatusEM"></p>
+            </section>
+
+            <section id="import-section-frequencia">
+                <h2>Importar Dados de Frequência</h2>
+
+                <h3>Formato 1: Horas/Aulas (HL)</h3>
+                <input type="file" id="fileInputFrequenciaHL" accept=".xlsx,.csv">
+                <button id="importButtonFrequenciaHL">Importar Frequência (Formato HL)</button>
+                <p id="importStatusFrequenciaHL"></p>
+
+                <hr style="margin: 20px 0;">
+
+                <h3>Formato 2: Percentual Direto</h3>
+                <input type="file" id="fileInputFrequenciaPercentual" accept=".xlsx,.csv">
+                <button id="importButtonFrequenciaPercentual">Importar Frequência (Percentual)</button>
+                <p id="importStatusFrequenciaPercentual"></p>
+            </section>
+
+            <section id="import-section-pagamentos">
+                <h2>Importar Dados de Monitoramento de Pagamentos (XLSX/CSV)</h2>
+                <input type="file" id="fileInputPagamentos" accept=".xlsx,.csv">
+                <button id="importButtonPagamentos">Importar Dados de Pagamentos</button>
+                <p id="importStatusPagamentos"></p>
+            </section>
+            
+            <section id="import-section-movimentados-multimatriculas">
+                <h2>Importação de Estudantes Movimentados Múltiplas Matrículas EntreRedes (Outras Unidades da Federação)</h2>
+                <input type="file" id="fileInputMovimentadosMulti" accept=".xlsx,.csv">
+                <button id="importButtonMovimentadosMulti">Importar Dados de Matrículas EntreRedes</button>
+                <p id="importStatusMovimentadosMulti"></p>
+            </section>
+            <section id="import-section-movimentados-intrarede">
+                <h2>Importação de Estudantes Movimentados Múltiplas Matrículas IntraRedes (DF)</h2>
+                <input type="file" id="fileInputIntraRede" accept=".xlsx,.csv">
+                <button id="importButtonIntraRede">Importar Dados de Matrículas IntraRede</button>
+                <p id="importStatusIntraRede"></p>
+            </section>
+            <hr style="margin: 40px 0; border: 1px solid #007bff;">
+
+            <section id="query-section">
+                <h2>Consulta de Alunos Pé-de-Meia</h2>
+                <h3>Pesquisar por CPF</h3>
+                <input type="text" id="cpfInput" placeholder="Digite o CPF do aluno (somente números)">
+                <button id="queryButton">Consultar por CPF</button>
+                <hr style="margin: 20px 0;">
+                <h3>Pesquisar por Nome</h3>
+                <input type="text" id="nameInput" placeholder="Digite o nome ou parte do nome (ignora acentos)">
+                <button id="queryByNameButton">Consultar por Nome</button>
+
+                <div class="query-results-container">
+                    <div class="result-panel" id="queryResultGeral">
+                        <h3 class="panel-title">DADOS CADASTRAIS DO ESTUDANTE NO SGP</h3>
+                        <p>Nenhuma consulta realizada na Base Geral.</p>
+                    </div>
+                    <div class="result-panel" id="queryResultEM">
+                        <h3 class="panel-title">CRITÉRIOS DE ELEGIBILIDADE DO ESTUDANTE NO SGP</h3>
+                        <p>Nenhuma consulta realizada na Base de Ensino Médio.</p>
+                    </div>
+                    <div class="result-panel" id="queryResultFrequencia">
+                        <h3 class="panel-title">FREQUÊNCIA DO ESTUDANTE NO SGP</h3>
+                        <p>Nenhuma consulta realizada na Base de Frequência.</p>
+                    </div>
+                    <div class="result-panel" id="queryResultPagamentos">
+                        <h3 class="panel-title">DADOS DE PAGAMENTO DO ESTUDANTE NO SGP</h3>
+                        <p>Nenhuma consulta realizada na Base de Pagamentos.</p>
+                    </div>
+                    <div class="result-panel" id="queryResultMovimentadosMulti"> 
+                        <h3 class="panel-title">DADOS DE MOVIMENTAÇÃO DE MÚLTIPLAS MATRÍCULAS (ENTREREDES)</h3> 
+                        <p>Nenhuma consulta realizada na Base de Matrículas EntreRedes.</p>
+                    </div>
+                    <div class="result-panel" id="queryResultIntraRede"> 
+                        <h3 class="panel-title">DADOS DE MOVIMENTAÇÃO DE MÚLTIPLAS MATRÍCULAS (INTRAREDES)</h3> 
+                        <p>Nenhuma consulta realizada na Base de Matrículas IntraRede.</p>
+                    </div>
+                    </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

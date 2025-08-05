@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Regra global que permite leitura e escrita para TODOS os documentos em QUALQUER coleção.
+    // Esta é uma regra TEMPORÁRIA e ALTAMENTE PERMISSIVA, ideal APENAS para o Firebase Emulator.
+    // REMOVA OU RESTRINJA SEVERAMENTE ANTES DE FAZER DEPLOY EM UM AMBIENTE DE PRODUÇÃO REAL.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+
+    // Você pode manter as regras mais específicas abaixo se quiser,
+    // mas a regra "match /{document=**}" acima já as sobrescreve e permite tudo.
+    // Elas só seriam aplicadas se a regra global acima fosse mais restritiva.
+
+    // Exemplo das suas regras mais específicas (mantidas aqui para referência, mas sobrescritas pela regra acima):
+    /*
+    match /estudantes/{docId} {
+      allow read, write: if true;
+    }
+
+    match /estudantes_em_regular/{docId} {
+      allow read, write: if true;
+    }
+
+    match /estudantes_frequencia/{docId} {
+      allow read, write: if true;
+    }
+
+    match /estudantes_pagamentos/{docId} {
+      allow read, write: if true;
+    }
+
+    match /estudantes_movimentados_multimatricula/{docId} {
+      allow read, write: if true;
+    }
+    
+    match /estudantes_movimentados_intrarede_df/{docId} {
+      allow read, write: if true;
+    }
+
+    match /usuarios/{docId} {
+      allow read, write: if true;
+    }
+
+    match /escolas_cre/{docId} {
+      allow read, write: if true;
+    }
+    */
+  }
+}
