@@ -33,3 +33,61 @@
     margin-left: 2px;
     font-weight: normal;
 }
+
+/* Estilo específico para as tags de INEPs que já foram atribuídos */
+.inep-tag.assigned {
+    background-color: #e8f5e9; /* Fundo verde bem claro */
+    color: #2e7d32; /* Verde escuro */
+    font-weight: bold;
+    border: 1px solid #a5d6a7;
+}
+
+/* Estilo para o contador em expoente */
+.inep-tag sup {
+    font-size: 0.8em;
+    vertical-align: super;
+    margin-left: 2px;
+    font-weight: normal;
+}
+
+/* --- Layout em Grade para o Formulário de Solicitação de Acesso --- */
+#register-form {
+    display: grid;
+    grid-template-columns: auto 1fr; /* Coluna 1: largura automática para o label. Coluna 2: ocupa o resto. */
+    gap: 12px 10px; /* 12px de espaço entre linhas, 10px entre colunas */
+    align-items: center; /* Alinha verticalmente labels e inputs em cada linha */
+}
+
+/* Faz o título, o botão e os parágrafos ocuparem as DUAS colunas da grade */
+#register-form h2,
+#register-form button,
+#register-form p {
+    grid-column: 1 / -1; /* Ocupa do início (coluna 1) ao fim (última coluna) */
+}
+
+/* Posiciona os labels na primeira coluna e os alinha à direita */
+#register-form label {
+    grid-column: 1 / 2;
+    text-align: right;
+    font-weight: bold;
+    padding-right: 5px;
+}
+
+/* Posiciona os inputs e selects na segunda coluna */
+#register-form input,
+#register-form select {
+    grid-column: 2 / 3;
+    width: 100%; /* Faz com que ocupem todo o espaço da coluna */
+}
+
+/* Exceção: O campo de nome completo deve ocupar as duas colunas para ter mais espaço */
+#register-form label[for="requestName"],
+#register-form #requestName {
+    grid-column: 1 / -1;
+}
+
+/* Ajuste para o label do nome completo, para que não fique alinhado à direita */
+#register-form label[for="requestName"] {
+    text-align: left;
+    margin-bottom: -5px; /* Pequeno ajuste para aproximar do campo */
+}

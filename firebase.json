@@ -1,7 +1,5 @@
 {
   "firestore": {
-    "database": "(default)",
-    "location": "southamerica-east1",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
@@ -19,24 +17,6 @@
       }
     ]
   },
-  "emulators": {
-    "auth": {
-      "port": 9099
-    },
-    "firestore": {
-      "port": 8080
-    },
-    "hosting": {
-      "port": 5000
-    },
-    "functions": {      // <-- BLOCO ADICIONADO
-      "port": 5001      // <-- BLOCO ADICIONADO
-    },                  // <-- BLOCO ADICIONADO
-    "ui": {
-      "enabled": true
-    },
-    "singleProjectMode": true
-  },
   "functions": [
     {
       "source": "functions",
@@ -47,8 +27,33 @@
         "firebase-debug.log",
         "firebase-debug.*.log",
         "*.local"
-     
       ]
     }
-  ]
+  ],
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080,
+      "host": "127.0.0.1",
+      "javaArgs": [
+        "-Xms4g",
+        "-Xmx8g"
+      ]
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "functions": {
+      "port": 5001,
+      "source": "functions"
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    },
+    "singleProjectMode": true,
+    "exportOnExit": "./firebase-emulator-data"
+  }
 }

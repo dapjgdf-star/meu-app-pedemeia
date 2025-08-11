@@ -52,14 +52,84 @@ const selectedInepPf = document.getElementById('selectedInepPf');
 const createNewUserButtonPf = document.getElementById('createNewUserButtonPf');
 const createUserStatusPf = document.getElementById('createUserStatusPf');
 
+// --- Elementos HTML do Formulário de Solicitação de Acesso ---
+const requestNameInput = document.getElementById('requestName');
+const requestEmailInput = document.getElementById('requestEmail');
+const requestPasswordInput = document.getElementById('requestPassword');
+const requestMatriculaInput = document.getElementById('requestMatricula');
+const requestTelefoneInput = document.getElementById('requestTelefone');
+const requestRegionalSelect = document.getElementById('requestRegional');
+const requestInepSelect = document.getElementById('requestInep');
+const requestAccessButton = document.getElementById('requestAccessButton');
+// A constante 'registerErrorDisplay' (id="registerError") será reutilizada para exibir erros neste formulário.
+
+// --- Elementos HTML do Modal LGPD ---
+const lgpdModal = document.getElementById('lgpd-modal');
+const lgpdCheckbox = document.getElementById('lgpd-checkbox');
+const lgpdConfirmButton = document.getElementById('lgpd-confirm-button');
+
 // --- Variáveis de Estado para a Lógica de Busca ---
 let allRegionaisData = {}; // Guardará o "mapa" de todas as regionais e suas escolas
 let currentRegionalSchools = {}; // Guardará apenas as escolas da regional selecionada
 
+export function populateRequestRegionais() {
+    if (!requestRegionalSelect) return;
+    
+    requestRegionalSelect.innerHTML = '<option value="" disabled selected>-- Selecione sua Regional --</option>';
+    
+    if (Object.keys(allRegionaisData).length === 0) {
+        requestRegionalSelect.innerHTML = '<option value="">Falha ao carregar regionais</option>';
+        console.warn("Cache 'allRegionaisData' está vazio ao popular o formulário de solicitação.");
+        return;
+    }
+
+    for (const regionalId in allRegionaisData) {
+        const regionalData = allRegionaisData[regionalId];
+        const option = document.createElement('option');
+        option.value = regionalId;
+        option.textContent = regionalData.nome_exibicao;
+        requestRegionalSelect.appendChild(option);
+    }
+}
+
 /**
- * Inicializa os event listeners para os botões e links de autenticação.
- * Deve ser chamada uma vez quando o DOM estiver carregado.
+ * Popula a lista de seleção de Escolas (INEPs) com base na Regional selecionada no formulário de solicitação.
  */
+function populateRequestInepts() {
+    if (!requestInepSelect || !requestRegionalSelect) return;
+
+    const selectedRegionalId = requestRegionalSelect.value;
+
+    // --- MUDANÇAS AQUI ---
+    requestInepSelect.disabled = true; // 1. Desabilita o campo
+    requestInepSelect.innerHTML = '<option value="">Carregando escolas...</option>'; // 2. Mostra o feedback
+
+    // Um pequeno delay para simular a busca na rede e permitir que o navegador renderize a mensagem
+    setTimeout(() => {
+        if (selectedRegionalId && allRegionaisData[selectedRegionalId] && allRegionaisData[selectedRegionalId].escolas) {
+            const escolas = allRegionaisData[selectedRegionalId].escolas;
+            requestInepSelect.innerHTML = '<option value="" disabled selected>-- Selecione sua Escola --</option>';
+            
+            const sortedEscolas = Object.entries(escolas).sort((a, b) => a[1].localeCompare(b[1]));
+
+            sortedEscolas.forEach(([inep, nomeEscola]) => {
+                const option = document.createElement('option');
+                option.value = inep;
+                option.textContent = `${nomeEscola} (${inep})`;
+                requestInepSelect.appendChild(option);
+            });
+        } else {
+            requestInepSelect.innerHTML = '<option value="">Nenhuma escola encontrada para esta regional</option>';
+        }
+
+        requestInepSelect.disabled = false; // 3. Reabilita o campo no final
+    }, 200); // Delay de 200ms
+}
+
+/**
+ * Inicializa os event listeners para os botões e links de autenticação.
+ * Deve ser chamada uma vez quando o DOM estiver carregado.
+ */
 function initAuthListeners(db) {
     // --- OUVINTES DE LOGIN/CADASTRO/LOGOUT (sem alterações) ---
     showRegisterLink.addEventListener('click', (e) => {
@@ -74,16 +144,107 @@ function initAuthListeners(db) {
         loginForm.style.display = 'block';
     });
 
-    registerButton.addEventListener('click', async () => {
-        const email = registerEmailInput.value;
-        const password = registerPasswordInput.value;
-        try {
-            await firebase.auth().createUserWithEmailAndPassword(email, password);
-            alert('Cadastro realizado com sucesso!');
-        } catch (error) {
-            registerErrorDisplay.textContent = error.message;
-        }
-    });
+    // --- LÓGICA DO NOVO FLUXO DE SOLICITAÇÃO DE ACESSO ---
+
+    // 1. Popula a lista de regionais no formulário de solicitação assim que a página carrega.
+    
+
+    // 2. Adiciona um "ouvinte" que popula as escolas sempre que uma regional é selecionada.
+    if (requestRegionalSelect) {
+        requestRegionalSelect.addEventListener('change', populateRequestInepts);
+    }
+    
+    // 3. Adiciona o "ouvinte" principal para o botão "Enviar Solicitação".
+    if (requestAccessButton) {
+        requestAccessButton.addEventListener('click', async () => {
+            // Limpa mensagens de erro anteriores
+            registerErrorDisplay.textContent = '';
+
+            // Coleta todos os dados do novo formulário em um objeto
+            const requestData = {
+                nome: requestNameInput.value.trim(),
+                email: requestEmailInput.value.trim(),
+                password: requestPasswordInput.value,
+                matricula: requestMatriculaInput.value.trim(),
+                telefone: requestTelefoneInput.value.trim(),
+                regional: requestRegionalSelect.value,
+                inep: requestInepSelect.value,
+            };
+
+            // Validação de campos obrigatórios no lado do cliente
+            if (!requestData.nome || !requestData.email || !requestData.password || !requestData.regional || !requestData.inep) {
+                registerErrorDisplay.textContent = 'Por favor, preencha todos os campos obrigatórios.';
+                return;
+            }
+
+            // Desabilita o botão para evitar cliques múltiplos
+            requestAccessButton.disabled = true;
+            requestAccessButton.textContent = 'Enviando...';
+
+            try {
+                // Monta a URL da nossa função no emulador
+                const projectId = firebase.app().options.projectId;
+                const functionUrl = `http://localhost:5001/${projectId}/us-central1/requestAccess`;
+
+                // Chama a Cloud Function usando a API fetch do navegador
+                const response = await fetch(functionUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: requestData })
+                });
+                
+                const result = await response.json();
+
+                // Se a resposta do servidor não for 'ok' (ex: erro 4xx ou 5xx), lança um erro
+                if (!response.ok) {
+                    throw new Error(result.data.message || 'Ocorreu um erro no servidor.');
+                }
+                
+                // Se tudo deu certo, exibe a mensagem de sucesso e leva o usuário para a tela de login
+                alert(result.data.message);
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+                if (registerForm.querySelector('form')) {
+                    registerForm.querySelector('form').reset();
+                } else {
+                    requestNameInput.value = '';
+                    requestEmailInput.value = '';
+                    requestPasswordInput.value = '';
+                    requestMatriculaInput.value = '';
+                    requestTelefoneInput.value = '';
+                }
+
+            } catch (error) {
+                // Em caso de erro, exibe a mensagem na tela
+                console.error("Erro ao enviar solicitação de acesso:", error);
+                registerErrorDisplay.textContent = error.message;
+            } finally {
+                // Reabilita o botão independentemente do resultado
+                requestAccessButton.disabled = false;
+                requestAccessButton.textContent = 'Enviar Solicitação';
+            }
+        });
+    }
+
+    // --- ADIÇÃO: Máscara para o campo de Telefone ---
+    if (requestTelefoneInput) {
+        requestTelefoneInput.addEventListener('input', (e) => {
+            const input = e.target;
+            // Remove tudo que não for dígito e limita a 11 caracteres
+            let value = input.value.replace(/\D/g, '').substring(0, 11);
+            const len = value.length;
+
+            if (len === 0) {
+                input.value = '';
+            } else if (len <= 2) {
+                input.value = `(${value}`;
+            } else if (len <= 7) {
+                input.value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
+            } else {
+                input.value = `(${value.substring(0, 2)}) ${value.substring(2, 7)}-${value.substring(7)}`;
+            }
+        });
+    }
 
     loginButton.addEventListener('click', async () => {
         const email = loginEmailInput.value;
@@ -147,12 +308,11 @@ function initAuthListeners(db) {
     });
 }
 
-
 // ###################################################################################
-// ## INÍCIO DO BLOCO COMENTADO - CORREÇÃO                                          ##
-// ## O código abaixo é uma implementação alternativa que estava causando o erro    ##
-// ## de sintaxe. Ele foi comentado para preservar seu conteúdo sem quebrar a       ##
-// ## aplicação.                                                                    ##
+// ## INÍCIO DO BLOCO COMENTADO - CORREÇÃO                                          ##
+// ## O código abaixo é uma implementação alternativa que estava causando o erro    ##
+// ## de sintaxe. Ele foi comentado para preservar seu conteúdo sem quebrar a       ##
+// ## aplicação.                                                                    ##
 // ###################################################################################
 
 /*
@@ -231,8 +391,8 @@ function initAuthListeners(db) {
                     'Content-Type': 'application/json',
                     'Authorization': 'Bearer ' + idToken // <-- Enviando o crachá!
                 },
-                body: JSON.stringify({ 
-                    data: { email, password, tipo_perfil, ineps_permitidos } 
+                body: JSON.stringify({
+                    data: { email, password, tipo_perfil, ineps_permitidos }
                 })
             });
 
@@ -263,14 +423,14 @@ function initAuthListeners(db) {
 */
 
 // ###################################################################################
-// ## FIM DO BLOCO COMENTADO                                                        ##
+// ## FIM DO BLOCO COMENTADO                                                        ##
 // ###################################################################################
 
 /**
- * Função central para criar o usuário, chamada pelos botões de ambos os formulários.
- * @param {object} db - Instância do Firestore.
- * @param {string} formType - 'master' ou 'pf', para saber de qual formulário pegar os dados.
- */
+ * Função central para criar o usuário, chamada pelos botões de ambos os formulários.
+ * @param {object} db - Instância do Firestore.
+* @param {string} formType - 'master' ou 'pf', para saber de qual formulário pegar os dados.
+ */
 async function handleUserCreation(db, formType) {
     const currentUser = firebase.auth().currentUser;
     if (!currentUser) {
@@ -354,11 +514,11 @@ async function handleUserCreation(db, formType) {
 }
 
 /**
- * Atualiza a interface do usuário com base no estado de autenticação.
- * Esta função deve ser chamada pelo onAuthStateChanged no script.js.
+ * Atualiza a interface do usuário com base no estado de autenticação.
+ * Esta função deve ser chamada pelo onAuthStateChanged no script.js.
  * @param {firebase.User} user - O objeto de usuário do Firebase (null se deslogado).
- */
-export function updateAuthUI(user, db) { // <-- MUDANÇA 1: Adicionamos o 'db' aqui
+ */
+export function updateAuthUI(user, db) {
     const mainContentArea = document.getElementById('main-content-area');
 
     if (user) {
@@ -368,10 +528,12 @@ export function updateAuthUI(user, db) { // <-- MUDANÇA 1: Adicionamos o 'db' a
         authSection.style.display = 'block';
         loginForm.style.display = 'none';
         registerForm.style.display = 'none';
-        mainContentArea.style.display = 'block';
+        
+        // MUDANÇA CRÍTICA: Não mostramos mais o conteúdo principal aqui.
+        // A função loadAndDisplayUserProfile agora decide quando mostrá-lo, após a verificação do LGPD.
+        mainContentArea.style.display = 'none'; 
+        
         console.log('Usuário logado:', user.email);
-
-        // MUDANÇA 2: Chamamos nossa nova função para buscar o perfil!
         loadAndDisplayUserProfile(db, user);
 
     } else {
@@ -386,12 +548,13 @@ export function updateAuthUI(user, db) { // <-- MUDANÇA 1: Adicionamos o 'db' a
 }
 
 /**
- * Busca o perfil do usuário no Firestore, atualiza a UI, e adapta o formulário de admin.
- * Para Pontos Focais, exibe a contagem de secretários por INEP em formato de tags.
+ * Busca o perfil do usuário no Firestore e gerencia o fluxo de LGPD e permissões.
  * @param {object} db - A instância do Firestore database.
  * @param {object} user - O objeto de usuário do Firebase Auth.
  */
 async function loadAndDisplayUserProfile(db, user) {
+    const mainContentArea = document.getElementById('main-content-area');
+    
     // Reseta o formulário para o estado padrão
     if(accessAdminSection) accessAdminSection.style.display = 'none';
     if (createUserFormMaster) createUserFormMaster.style.display = 'none';
@@ -405,75 +568,125 @@ async function loadAndDisplayUserProfile(db, user) {
         
         if (docSnap.exists) {
             const userProfile = docSnap.data();
-            profileTypeDisplay.textContent = userProfile.tipo_perfil || 'Não definido';
 
-            // --- LÓGICA DE EXIBIÇÃO DE INEPS (ATUALIZADA PARA TAGS) ---
-            
-            // Limpa o conteúdo anterior
-            profileIneppsDisplay.innerHTML = ''; 
-            
-            if (userProfile.tipo_perfil === 'ponto_focal' && userProfile.ineps_permitidos) {
-                const secretariosQuery = db.collection('perfis_usuarios').where('tipo_perfil', '==', 'secretario_escolar');
-                const secretariosSnapshot = await secretariosQuery.get();
-                const inepCounts = {};
-                secretariosSnapshot.forEach(doc => {
-                    const secretario = doc.data();
-                    if (secretario.ineps_permitidos && secretario.ineps_permitidos.length > 0) {
-                        const inep = secretario.ineps_permitidos[0];
-                        inepCounts[inep] = (inepCounts[inep] || 0) + 1;
-                    }
+            // --- NOVA LÓGICA DE VERIFICAÇÃO LGPD (CORRIGIDA) ---
+            if (userProfile.termo_responsabilidade_aceito === false) {
+                // 1. Se o termo NÃO foi aceito, exibe o modal e configura seus botões.
+                lgpdModal.style.display = 'flex';
+
+                lgpdCheckbox.addEventListener('change', () => {
+                    lgpdConfirmButton.disabled = !lgpdCheckbox.checked;
                 });
 
-                // Cria uma "tag" para cada INEP
-                userProfile.ineps_permitidos.forEach(inep => {
-                    const tag = document.createElement('span');
-                    tag.className = 'inep-tag'; // Classe geral para todas as tags
-                    if (inepCounts[inep]) {
-                        const count = inepCounts[inep];
-                        tag.innerHTML = `${inep}<sup>(${count})</sup>`;
-                        tag.classList.add('assigned'); // Classe específica para as verdes
-                    } else {
-                        tag.textContent = inep;
-                    }
-                    profileIneppsDisplay.appendChild(tag);
-                });
+                lgpdConfirmButton.addEventListener('click', async () => {
+                    lgpdConfirmButton.disabled = true;
+                    lgpdConfirmButton.textContent = 'Confirmando...';
+                    try {
+                        const idToken = await user.getIdToken();
+                        const projectId = firebase.app().options.projectId;
+                        // ATENÇÃO: Verifique se a porta 5001 é a correta para suas functions, conforme logs anteriores.
+                        const functionUrl = `http://127.0.0.1:5001/dev/us-central1/acceptTerms`;
 
+                        const response = await fetch(functionUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + idToken,
+                                'Content-Type': 'application/json'
+                            }
+                        });
+
+                        if (!response.ok) throw new Error('Falha ao aceitar os termos.');
+
+                        // Se teve sucesso, esconde o modal e libera o acesso ao sistema
+                        lgpdModal.style.display = 'none';
+                        mainContentArea.style.display = 'block';
+                        // Recarrega os dados do perfil para exibir as informações corretas
+                        loadAndDisplayUserProfile(db, user);
+
+                    } catch (error) {
+                        console.error("Erro ao chamar acceptTerms:", error);
+                        alert("Não foi possível salvar sua confirmação. Tente novamente.");
+                        lgpdConfirmButton.disabled = false;
+                        lgpdConfirmButton.textContent = 'Confirmar e Acessar o Sistema';
+                    }
+                });
+                
             } else {
-                // Para Master e outros, exibe de forma simples (mas ainda como tags)
-                if (userProfile.ineps_permitidos && userProfile.ineps_permitidos.length > 0) {
-                     userProfile.ineps_permitidos.forEach(inep => {
+                // 2. Se o termo JÁ foi aceito, exibe a área principal e carrega os dados do perfil.
+                mainContentArea.style.display = 'block';
+
+                // --- NOVA LÓGICA DE PERSONALIZAÇÃO DA MENSAGEM ---
+                const welcomeMessage = document.getElementById('welcome-message');
+                if (welcomeMessage && userProfile.nome) {
+                    welcomeMessage.textContent = `Bem-vindo(a), ${userProfile.nome}!`;
+                }
+                // --- FIM DA NOVA LÓGICA ---
+
+                profileTypeDisplay.textContent = userProfile.tipo_perfil || 'Não definido';
+                
+                profileIneppsDisplay.innerHTML = ''; 
+                
+                if (userProfile.tipo_perfil === 'ponto_focal' && userProfile.ineps_permitidos) {
+                    const secretariosQuery = db.collection('perfis_usuarios').where('tipo_perfil', '==', 'secretario_escolar');
+                    const secretariosSnapshot = await secretariosQuery.get();
+                    const inepCounts = {};
+                    secretariosSnapshot.forEach(doc => {
+                        const secretario = doc.data();
+                        if (secretario.ineps_permitidos && secretario.ineps_permitidos.length > 0) {
+                            const inep = secretario.ineps_permitidos[0];
+                            inepCounts[inep] = (inepCounts[inep] || 0) + 1;
+                        }
+                    });
+
+                    userProfile.ineps_permitidos.forEach(inep => {
                         const tag = document.createElement('span');
                         tag.className = 'inep-tag';
-                        tag.textContent = inep;
+                        if (inepCounts[inep]) {
+                            const count = inepCounts[inep];
+                            tag.innerHTML = `${inep}<sup>(${count})</sup>`;
+                            tag.classList.add('assigned');
+                        } else {
+                            tag.textContent = inep;
+                        }
                         profileIneppsDisplay.appendChild(tag);
                     });
+
                 } else {
-                    profileIneppsDisplay.textContent = 'Nenhum INEP associado.';
+                    if (userProfile.ineps_permitidos && userProfile.ineps_permitidos.length > 0) {
+                         userProfile.ineps_permitidos.forEach(inep => {
+                            const tag = document.createElement('span');
+                            tag.className = 'inep-tag';
+                            tag.textContent = inep;
+                            profileIneppsDisplay.appendChild(tag);
+                        });
+                    } else {
+                        profileIneppsDisplay.textContent = 'Nenhum INEP associado.';
+                    }
                 }
-            }
-            // --- FIM DA LÓGICA DE EXIBIÇÃO ---
+                
+                if (userProfile.tipo_perfil === 'master' || userProfile.tipo_perfil === 'ponto_focal') {
+                    loadAndDisplayPendingRequests(db, userProfile);
+                    
+                    if (accessAdminSection) {
+                        accessAdminSection.style.display = 'block';
+                        populateRegionaisSelect();
 
-            // Lógica para mostrar/adaptar a seção de administração (mantida)
-            if (userProfile.tipo_perfil === 'master' || userProfile.tipo_perfil === 'ponto_focal') {
-                if (accessAdminSection) {
-                    accessAdminSection.style.display = 'block';
-                    await populateRegionaisSelect(db);
-
-                    if (userProfile.tipo_perfil === 'master') {
-                        createUserFormMaster.style.display = 'block';
-                    } else { // Ponto Focal
-                        createUserFormPf.style.display = 'block';
-                        const firstInep = userProfile.ineps_permitidos[0];
-                        let foundRegionalId = null;
-                        for (const regionalId in allRegionaisData) {
-                            const regional = allRegionaisData[regionalId];
-                            if (regional.escolas && regional.escolas[firstInep]) {
-                                foundRegionalId = regionalId;
-                                break;
+                        if (userProfile.tipo_perfil === 'master') {
+                            createUserFormMaster.style.display = 'block';
+                        } else {
+                            createUserFormPf.style.display = 'block';
+                            const firstInep = userProfile.ineps_permitidos[0];
+                            let foundRegionalId = null;
+                            for (const regionalId in allRegionaisData) {
+                                const regional = allRegionaisData[regionalId];
+                                if (regional.escolas && regional.escolas[firstInep]) {
+                                    foundRegionalId = regionalId;
+                                    break;
+                                }
                             }
-                        }
-                        if (foundRegionalId) {
-                            currentRegionalSchools = allRegionaisData[foundRegionalId].escolas || {};
+                            if (foundRegionalId) {
+                                currentRegionalSchools = allRegionaisData[foundRegionalId].escolas || {};
+                            }
                         }
                     }
                 }
@@ -492,37 +705,153 @@ async function loadAndDisplayUserProfile(db, user) {
 }
 
 /**
- * Busca as regionais no Firestore, preenche a lista de seleção E guarda os dados
- * em uma variável global para a busca.
- * @param {object} db - A instância do Firestore database.
+ * NOVA FUNÇÃO CENTRAL: Busca os dados de todas as regionais e escolas no Firestore
+ * e armazena na variável 'allRegionaisData' para ser usada como um cache local.
+ * @param {object} db - Instância do Firestore.
  */
-async function populateRegionaisSelect(db) {
-    // Alvo agora é fixo para a lista de seleção do Master
-    const selectElement = regionalSelectMaster;
-    selectElement.innerHTML = '<option value="">Carregando regionais...</option>';
-    allRegionaisData = {}; 
+export async function loadAndCacheAllRegionaisData(db) {
     try {
         const regionaisSnapshot = await db.collection('configuracao_regionais').get();
-        selectElement.innerHTML = '<option value="">-- Selecione uma Regional --</option>';
+        allRegionaisData = {}; // Limpa o cache antigo
         regionaisSnapshot.forEach(doc => {
-            const regionalData = doc.data();
-            allRegionaisData[doc.id] = regionalData;
-            const option = document.createElement('option');
-            option.value = doc.id;
-            option.textContent = regionalData.nome_exibicao;
-            selectElement.appendChild(option);
+            allRegionaisData[doc.id] = doc.data();
         });
+        console.log("Cache de Regionais e Escolas carregado com sucesso.");
     } catch (error) {
-        console.error("Erro ao carregar regionais:", error);
-        selectElement.innerHTML = '<option value="">Falha ao carregar regionais</option>';
+        console.error("ERRO CRÍTICO: Falha ao carregar dados iniciais de regionais.", error);
+        allRegionaisData = {}; // Garante que o cache esteja limpo em caso de erro
+    }
+}
+
+
+/**
+ * Busca as regionais no Firestore, preenche a lista de seleção E guarda os dados
+ * em uma variável global para a busca.
+ * --- VERSÃO MODIFICADA: Agora apenas lê do cache 'allRegionaisData' ---
+ */
+function populateRegionaisSelect() {
+    // Alvo agora é fixo para a lista de seleção do Master
+    const selectElement = regionalSelectMaster;
+    selectElement.innerHTML = '<option value="">-- Selecione uma Regional --</option>';
+    
+    // Itera sobre os dados já carregados na variável global
+    for (const regionalId in allRegionaisData) {
+        const regionalData = allRegionaisData[regionalId];
+        const option = document.createElement('option');
+        option.value = regionalId;
+        option.textContent = regionalData.nome_exibicao;
+        selectElement.appendChild(option);
+    }
+}
+
+/**
+ * Processa a decisão de aprovar ou negar uma solicitação de acesso.
+ * @param {string} targetUid - O UID do usuário cuja solicitação está sendo processada.
+ * @param {string} newStatus - A decisão ('ativo' ou 'negado').
+ * @param {HTMLElement} cardElement - O elemento HTML do card para ser removido da UI.
+ */
+async function handleApprovalDecision(targetUid, newStatus, cardElement) {
+    const finalRole = 'secretario_escolar'; // Por padrão, as solicitações aprovadas viram Secretário Escolar
+    
+    try {
+        const idToken = await firebase.auth().currentUser.getIdToken();
+        const projectId = firebase.app().options.projectId;
+        const functionUrl = `http://localhost:5001/${projectId}/us-central1/approveAccess`;
+
+        const response = await fetch(functionUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + idToken
+            },
+            body: JSON.stringify({
+                data: { targetUid, newStatus, finalRole }
+            })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.data.message || 'Erro ao processar a solicitação.');
+        }
+
+        alert(result.data.message);
+        cardElement.remove(); // Remove o card da lista na interface
+
+    } catch (error) {
+        console.error('Erro ao tentar processar decisão de acesso:', error);
+        alert(`Erro: ${error.message}`);
+    }
+}
+
+
+/**
+ * Busca e exibe as solicitações de acesso pendentes para o administrador logado.
+ * @param {object} db - Instância do Firestore.
+ * @param {object} adminProfile - O perfil do administrador logado.
+ */
+async function loadAndDisplayPendingRequests(db, adminProfile) {
+    const requestsSection = document.getElementById('pending-requests-section');
+    const requestsListDiv = document.getElementById('pending-requests-list');
+    if (!requestsSection || !requestsListDiv) return;
+
+    try {
+        // Constrói a query base
+        let query = db.collection('perfis_usuarios').where('status', '==', 'pendente');
+
+        // Se for Ponto Focal, filtra pela sua regional de ensino
+        if (adminProfile.tipo_perfil === 'ponto_focal') {
+            query = query.where('regional_ensino', '==', adminProfile.regional_ensino);
+        }
+
+        const snapshot = await query.get();
+
+        requestsListDiv.innerHTML = ''; // Limpa a lista antes de popular
+
+        if (snapshot.empty) {
+            requestsListDiv.innerHTML = '<p>Nenhuma solicitação pendente no momento.</p>';
+            requestsSection.style.display = 'block'; // Mostra a seção mesmo vazia
+            return;
+        }
+
+        requestsSection.style.display = 'block'; // Torna a seção visível
+
+        snapshot.forEach(doc => {
+            const request = doc.data();
+            const card = document.createElement('div');
+            card.className = 'request-card';
+            card.innerHTML = `
+                <h4>${request.nome}</h4>
+                <p><strong>E-mail:</strong> ${request.email}</p>
+                <p><strong>Telefone:</strong> ${request.telefone || 'Não informado'}</p>
+                <p><strong>Regional Solicitada:</strong> ${request.regional_ensino}</p>
+                <p><strong>Data da Solicitação:</strong> ${new Date(request.data_solicitacao.seconds * 1000).toLocaleDateString()}</p>
+                <div class="request-actions">
+                    <button class="approve-btn">Aprovar</button>
+                    <button class="deny-btn">Negar</button>
+                </div>
+            `;
+
+            // Adiciona os event listeners aos botões de ação
+            card.querySelector('.approve-btn').addEventListener('click', () => handleApprovalDecision(doc.id, 'ativo', card));
+            card.querySelector('.deny-btn').addEventListener('click', () => handleApprovalDecision(doc.id, 'negado', card));
+
+            requestsListDiv.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Erro ao carregar solicitações pendentes:", error);
+        requestsListDiv.innerHTML = '<p>Ocorreu um erro ao buscar as solicitações.</p>';
     }
 }
 
 /**
  * Busca os INEPs de uma regional específica e preenche a lista de seleção de INEPs.
+
+/**
+ * Busca os INEPs de uma regional específica e preenche a lista de seleção de INEPs.
  * @param {object} db - A instância do Firestore database.
  * @param {string} regionalId - O ID do documento da regional selecionada (ex: 'regional_ceilandia').
- */
+ */
 async function populateIneptsForRegional(db, regionalId) {
     // Se nenhuma regional for selecionada, limpa a lista de INEPs e volta ao estado inicial.
     if (!regionalId) {
@@ -564,8 +893,8 @@ async function populateIneptsForRegional(db, regionalId) {
 }
 
 /**
- * Limpa a seleção de INEP e os resultados da busca.
- */
+ * Limpa a seleção de INEP e os resultados da busca.
+ */
 function clearInepSelection(formType) {
     if (formType === 'master') {
         inepSearchResultsMaster.innerHTML = '';
