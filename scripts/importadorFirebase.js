@@ -661,6 +661,68 @@ async function importarIntraRede(filePath) {
     console.log(`[INTRA-REDE] Importação concluída.`);
 }
 
+// --- FUNÇÃO MESTRA PARA GERAR O BACKUP CORRETO E CONSOLIDADO ---
+async function gerarBackupConsolidado(outputJsonlPath, ...inputXlsxPaths) {
+    console.log('[BACKUP MESTRE] Iniciando a criação do backup consolidado e corrigido...');
+    
+    // Garante que o ficheiro de saída esteja limpo antes de começar
+    if (fs.existsSync(outputJsonlPath)) {
+        fs.unlinkSync(outputJsonlPath);
+        console.log(`[BACKUP MESTRE] Ficheiro de backup antigo "${outputJsonlPath}" eliminado.`);
+    }
+
+    let headers = [];
+
+    // Primeiro, lê os cabeçalhos do PRIMEIRO ficheiro
+    try {
+        const firstFilePath = inputXlsxPaths[0];
+        console.log(`[BACKUP MESTRE] Lendo cabeçalhos de: "${firstFilePath}"`);
+        const firstFileData = fs.readFileSync(firstFilePath);
+        const firstWorkbook = XLSX.read(firstFileData, { type: 'buffer' });
+        const firstSheetName = firstWorkbook.SheetNames[0];
+        const firstWorksheet = firstWorkbook.Sheets[firstSheetName];
+        const firstJson = XLSX.utils.sheet_to_json(firstWorksheet, { header: 1, raw: true, defval: null });
+        
+        if (firstJson.length > 0) {
+            headers = firstJson[0].map(h => normalizeString(String(h || '')));
+            console.log(`[BACKUP MESTRE] Cabeçalhos capturados com sucesso.`);
+        } else {
+            throw new Error("O primeiro ficheiro está vazio ou não tem cabeçalhos.");
+        }
+    } catch (error) {
+        console.error("[BACKUP MESTRE] Erro fatal ao ler os cabeçalhos. O processo não pode continuar.", error);
+        return;
+    }
+
+    const stream = fs.createWriteStream(outputJsonlPath, { flags: 'a' });
+
+    // Agora, processa TODOS os ficheiros
+    for (const filePath of inputXlsxPaths) {
+        console.log(`[BACKUP MESTRE] Processando dados de: "${filePath}"`);
+        const fileData = fs.readFileSync(filePath);
+        const workbook = XLSX.read(fileData, { type: 'buffer' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        
+        // Converte para JSON, mas IGNORA a primeira linha (que seria o cabeçalho)
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: null }).slice(1);
+
+        for (const row of jsonData) {
+            const normalizedRow = {};
+            headers.forEach((header, index) => {
+                if (header) { // Ignora colunas sem cabeçalho
+                    normalizedRow[header] = row[index];
+                }
+            });
+            stream.write(JSON.stringify(normalizedRow) + '\n');
+        }
+        console.log(`[BACKUP MESTRE] ... ${jsonData.length} linhas de dados de "${filePath}" adicionadas.`);
+    }
+
+    stream.end();
+    console.log(`[BACKUP MESTRE] Criação do backup em "${outputJsonlPath}" concluída com sucesso!`);
+}
+
 // #################### INÍCIO DO CÓDIGO PARA ADICIONAR ####################
 
 // --- NOVAS FUNÇÕES PARA O PLANO DEFINITIVO ---
@@ -855,6 +917,15 @@ async function main() {
                 }
                 await importarJSONLParaColecao(arg1, arg2, startLine);
                 break;
+            case 'gerar_backup':
+                if (args.length < 3) {
+                    console.error('Erro: Uso: gerar_backup <arquivo_saida.jsonl> <arquivo_entrada1.xlsx> [arquivo_entrada2.xlsx] ...');
+                    return;
+                }
+                const outputPath = args[1];
+                const inputPaths = args.slice(2);
+                await gerarBackupConsolidado(outputPath, ...inputPaths);
+                break;
 
             default:
                 console.error(`Tipo de operação desconhecido: "${tipoOperacao}".`);

@@ -22,7 +22,7 @@ const db = firebase.firestore();
 // *** Conectar aos Emuladores Locais ***
 db.useEmulator("127.0.0.1", 8080);
     firebase.auth().useEmulator("http://localhost:9099");
-    firebase.functions().useEmulator("127.0.0.1", 8003); 
+     
 
 // --- ROTINA DE INICIALIZAÇÃO DA APLICAÇÃO ---
 // Garante que os dados essenciais (regionais/escolas) sejam carregados antes de o usuário interagir.
@@ -333,17 +333,28 @@ const displayOrderPagamentosParcela = [
     'DATA_PREVISTA_PAGAMENTO', 'STATUS', 'DETALHES_DO_PROCESSAMENTO_DA_PARCELA',
 ];
 
-// --- Função Auxiliar para Exibir Resultados ---
+// ############ INÍCIO DO BLOCO DE CÓDIGO FINAL (VERSÃO 100% HÍBRIDA) ############
+
+// --- Função Auxiliar para Exibir Resultados (VERSÃO FINAL) ---
 async function displayResults(resultPanelElement, results, type, updateDateInfo = '') {
     clearPanelContent(resultPanelElement);
     let content = '';
+
     if (updateDateInfo && !updateDateInfo.includes('Não disponível') && !updateDateInfo.includes('Data não encontrada')) {
         content += `<p class="update-date-info">${updateDateInfo}</p>`;
     }
+
+    if (!Array.isArray(results)) {
+        console.error(`'displayResults' esperava um array para o tipo '${type}', mas recebeu:`, results);
+        content += `<p>Ocorreu um erro interno ao processar os resultados (tipo: ${type}).</p>`;
+        resultPanelElement.insertAdjacentHTML('beforeend', content);
+        return;
+    }
+
     if (results.length === 0) {
         let collectionFriendlyName = '';
         switch (type) {
-            case 'geral': collectionFriendlyName = 'Geral'; break;
+            case 'geral': collectionFriendlyName = 'Geral (Backup)'; break;
             case 'em': collectionFriendlyName = 'Ensino Médio e EJA'; break;
             case 'frequencia': collectionFriendlyName = 'Frequência'; break;
             case 'pagamentos': collectionFriendlyName = 'Pagamentos'; break;
@@ -355,45 +366,41 @@ async function displayResults(resultPanelElement, results, type, updateDateInfo 
         resultPanelElement.insertAdjacentHTML('beforeend', content);
         return;
     }
+
     results.forEach((result, index) => {
+        if (!result || !result.data) {
+            console.warn(`AVISO: Item de resultado inválido para o tipo '${type}'. Pulando item.`, { item: result });
+            return;
+        }
+
         const data = result.data;
         content += `<div class="student-result-card">`;
         let displayOrder = [];
         let formatKeyFunc;
+
         switch (type) {
             case 'geral':
-            case 'em': // Etapa 2 agora usa a mesma lógica de renderização da Etapa 1
+            case 'em':
                 displayOrder = (type === 'geral') ? displayOrderGeral : displayOrderEM;
                 formatKeyFunc = (type === 'geral') ? formatKeyForDisplayGeral : formatKeyForDisplayEM;
                 break;
             case 'frequencia':
-                // Função auxiliar para exibir 'N/D' ou o valor
-                const getValueOrFallbackFrequencia = (value) => {
-                    return (value !== undefined && value !== null && String(value).trim() !== '') ? value : 'N/D';
-                };
-                // SEÇÃO 1: Dados do Estudante (Layout original de tabela)
-                content += `
-                    <h4>Dados do Estudante</h4>
-                    <table>
-                        <tr><th>CPF (ID do Documento):</th><td>${formatCpf(data.CPF || result.id.split('-').pop())}</td></tr>
-                        <tr><th>Nome do Aluno:</th><td>${getValueOrFallbackFrequencia(data.NOME)}</td></tr>
-                        <tr><th>NIS do Aluno:</th><td>${getValueOrFallbackFrequencia(data.NIS)}</td></tr>
-                        <tr><th>Código da Entidade:</th><td>${getValueOrFallbackFrequencia(data.CODIGO_ENTIDADE || data.INEP)}</td></tr>
-                        <tr><th>Matrícula SGP:</th><td>${getValueOrFallbackFrequencia(data.MATRICULA_SGP)}</td></tr>
-                        <tr><th>Ano de Referência:</th><td>${getValueOrFallbackFrequencia(data.ANO_REFERENCIA)}</td></tr>
-                        <tr><th>Matrícula Ativa:</th><td>${getValueOrFallbackFrequencia(data.ESTUDANTE_MATRICULA_ATIVA || data.STATUS)}</td></tr>
-                        <tr><th>Nome da Entidade/Escola:</th><td>${getValueOrFallbackFrequencia(data.NO_ENTIDADE)}</td></tr>
-                    </table>
-                `;
-                // SEÇÃO 2: Frequência Mensal e Acumulada (Layout original de tabela)
+                const getValueOrFallbackFrequencia = (value) => (value !== undefined && value !== null && String(value).trim() !== '') ? value : 'N/D';
+                content += `<h4>Dados do Estudante</h4><table>
+                    <tr><th>CPF (ID do Documento):</th><td>${formatCpf(data.CPF || result.id.split('-').pop())}</td></tr>
+                    <tr><th>Nome do Aluno:</th><td>${getValueOrFallbackFrequencia(data.NOME)}</td></tr>
+                    <tr><th>NIS do Aluno:</th><td>${getValueOrFallbackFrequencia(data.NIS)}</td></tr>
+                    <tr><th>Código da Entidade:</th><td>${getValueOrFallbackFrequencia(data.CODIGO_ENTIDADE || data.INEP)}</td></tr>
+                    <tr><th>Matrícula SGP:</th><td>${getValueOrFallbackFrequencia(data.MATRICULA_SGP)}</td></tr>
+                    <tr><th>Ano de Referência:</th><td>${getValueOrFallbackFrequencia(data.ANO_REFERENCIA)}</td></tr>
+                    <tr><th>Matrícula Ativa:</th><td>${getValueOrFallbackFrequencia(data.ESTUDANTE_MATRICULA_ATIVA || data.STATUS)}</td></tr>
+                    <tr><th>Nome da Entidade/Escola:</th><td>${getValueOrFallbackFrequencia(data.NO_ENTIDADE)}</td></tr>
+                </table>`;
                 content += `<h5>Frequência Mensal e Acumulada:</h5>`;
                 if (data.FREQUENCIA_MESES && Object.keys(data.FREQUENCIA_MESES).length > 0) {
                     content += `<div class="frequencia-table-container"><table><thead><tr>`;
-                    monthsOrder.forEach(month => {
-                        content += `<th>${month}</th>`;
-                    });
-                    content += `<th>Acumulado</th>`;
-                    content += `</tr></thead><tbody><tr>`;
+                    monthsOrder.forEach(month => { content += `<th>${month}</th>`; });
+                    content += `<th>Acumulado</th></tr></thead><tbody><tr>`;
                     monthsOrder.forEach(month => {
                         const freqKey = `${month}_PERCENTUAL`;
                         const value = data.FREQUENCIA_MESES[freqKey] || '-';
@@ -401,81 +408,46 @@ async function displayResults(resultPanelElement, results, type, updateDateInfo 
                     });
                     let acumuladoValue = String(data.ACUMULADO_PERCENTUAL || '-').replace('%', '');
                     let acumuladoColor = 'black';
-                    if (!isNaN(parseFloat(acumuladoValue))) {
-                        if (parseFloat(acumuladoValue) < 80) {
-                            acumuladoColor = 'red';
-                        }
+                    if (!isNaN(parseFloat(acumuladoValue)) && parseFloat(acumuladoValue) < 80) {
+                        acumuladoColor = 'red';
                     }
                     content += `<td><span style="color: ${acumuladoColor};">${data.ACUMULADO_PERCENTUAL || '-'}</span></td>`;
                     content += `</tbody></table></div>`;
-                    content += `<p class="frequencia-note">* Valores em % com 2 casas decimais. Frequência abaixo de 80% em vermelho.</p>`;
                 } else {
                     content += `<p>Dados de frequência mensal não disponíveis.</p>`;
                 }
                 break;
             case 'pagamentos':
-                content += `
-                    <h4>Dados do Estudante</h4>
-                    <table>
-                        <tr><th>CPF (ID do Documento):</th><td>${formatCpf(data.CPF || result.id.split('-').pop())}</td></tr>
-                        <tr><th>Nome do Aluno:</th><td>${data.NOME || ''}</td></tr>
-                        <tr><th>NIS do Aluno:</th><td>${data.NIS || ''}</td></tr>
-                        <tr><th>Matrícula SGP:</th><td>${data.CODIGO_MATRICULA_SGP || ''}</td></tr>
-                        <tr><th>Código INEP:</th><td>${data.CODIGO_INEP || ''}</td></tr>
-                        <tr><th>Nome da Unidade de Ensino:</th><td>${data.NOME_DA_UNIDADE_DE_ENSINO || ''}</td></tr>
-                        ${ (data.MUNICIPIO_DA_UNIDADE_DE_ENSINO) ? `<tr><th>Município da Unidade de Ensino:</th><td>${data.MUNICIPIO_DA_UNIDADE_DE_ENSINO || ''}</td></tr>` : '' }
-                        ${ (data.ETAPA_ENSINO) ? `<tr><th>Etapa de Ensino:</th><td>${data.ETAPA_ENSINO || ''}</td></tr>` : '' }
-                        ${ (data.REDE) ? `<tr><th>Rede:</th><td>${data.REDE || ''}</td></tr>` : '' }
-                    </table>
-                `;
+                 content += `<h4>Dados do Estudante</h4><table>
+                    <tr><th>CPF (ID do Documento):</th><td>${formatCpf(data.CPF || result.id.split('-').pop())}</td></tr>
+                    <tr><th>Nome do Aluno:</th><td>${data.NOME || ''}</td></tr>
+                    <tr><th>NIS do Aluno:</th><td>${data.NIS || ''}</td></tr>
+                    <tr><th>Matrícula SGP:</th><td>${data.CODIGO_MATRICULA_SGP || ''}</td></tr>
+                    <tr><th>Código INEP:</th><td>${data.CODIGO_INEP || ''}</td></tr>
+                    <tr><th>Nome da Unidade de Ensino:</th><td>${data.NOME_DA_UNIDADE_DE_ENSINO || ''}</td></tr>
+                    ${ (data.MUNICIPIO_DA_UNIDADE_DE_ENSINO) ? `<tr><th>Município da Unidade de Ensino:</th><td>${data.MUNICIPIO_DA_UNIDADE_DE_ENSINO || ''}</td></tr>` : '' }
+                    ${ (data.ETAPA_ENSINO) ? `<tr><th>Etapa de Ensino:</th><td>${data.ETAPA_ENSINO || ''}</td></tr>` : '' }
+                    ${ (data.REDE) ? `<tr><th>Rede:</th><td>${data.REDE || ''}</td></tr>` : '' }
+                </table>`;
                 content += `<h5>Detalhes das Parcelas:</h5>`;
                 if (data.PARCELAS && data.PARCELAS.length > 0) {
                     const sortedParcelas = [...data.PARCELAS].sort((a, b) => {
-                        const tipoA = String(a.TIPO_DE_INCENTIVO || '').trim();
-                        const tipoB = String(b.TIPO_DE_INCENTIVO || '').trim();
+                        const tipoA = a.TIPO_DE_INCENTIVO || '';
+                        const tipoB = b.TIPO_DE_INCENTIVO || '';
                         if (tipoA === 'Matrícula' && tipoB !== 'Matrícula') return -1;
-                        if (tipoA !== 'Matrícula' && tipoB === 'Matrícula') return 1;
+                        if (tipoB === 'Matrícula' && tipoA !== 'Matrícula') return 1;
                         const periodoA = parseInt(a.PERIODO_DE_REFERENCIA, 10) || 0;
                         const periodoB = parseInt(b.PERIODO_DE_REFERENCIA, 10) || 0;
-                        if (periodoA !== periodoB) {
-                            return periodoA - periodoB;
-                        }
-                        const dateA = a.DATA_PREVISTA_PAGAMENTO ? new Date(a.DATA_PREVISTA_PAGAMENTO.split('/').reverse().join('-')) : new Date(0);
-                        const dateB = b.DATA_PREVISTA_PAGAMENTO ? new Date(b.DATA_PREVISTA_PAGAMENTO.split('/').reverse().join('-')) : new Date(0);
-                        if (dateA.getTime() !== dateB.getTime()) {
-                            return dateA.getTime() - dateB.getTime();
-                        }
-                        const orderMap = {
-                            'Matrícula': 0,
-                            'Frequência': 1,
-                            'Incentivo Conclusão': 2,
-                            'ENEM': 3,
-                        };
-                        const orderA = orderMap[tipoA] !== undefined ? orderMap[tipoA] : 99;
-                        const orderB = orderMap[tipoB] !== undefined ? orderMap[tipoB] : 99;
-                        return orderA - orderB;
+                        return periodoA - periodoB;
                     });
                     content += `<div class="pagamentos-table-container"><table><thead><tr>`;
-                    displayOrderPagamentosParcela.forEach(key => {
-                        content += `<th>${formatKeyForDisplayPagamentos(key)}</th>`;
-                    });
+                    displayOrderPagamentosParcela.forEach(key => { content += `<th>${formatKeyForDisplayPagamentos(key)}</th>`; });
                     content += `</tr></thead><tbody>`;
                     sortedParcelas.forEach(parcela => {
                         content += `<tr>`;
                         displayOrderPagamentosParcela.forEach(key => {
-                            let value = parcela[key];
-                            if (value === undefined || value === null || String(value).trim() === '') {
-                                value = '-';
-                            }
-                            let statusClass = '';
-                            if (key === 'STATUS') {
-                                const statusValue = String(value).toLowerCase();
-                                if (statusValue === 'pago') {
-                                    statusClass = 'status-pago';
-                                } else if (statusValue === 'bloqueado') {
-                                    statusClass = 'status-bloqueado';
-                                }
-                            }
+                            let value = parcela[key] || '-';
+                            let statusClass = (key === 'STATUS' && String(value).toLowerCase() === 'pago') ? 'status-pago' : (key === 'STATUS' && String(value).toLowerCase() === 'bloqueado') ? 'status-bloqueado' : '';
                             content += `<td class="${statusClass}">${value}</td>`;
                         });
                         content += `</tr>`;
@@ -494,219 +466,143 @@ async function displayResults(resultPanelElement, results, type, updateDateInfo 
                 formatKeyFunc = formatKeyForDisplayIntraRede;
                 break;
         }
+
         if (type !== 'frequencia' && type !== 'pagamentos') {
             content += `<div class="grid-results-container">`;
             displayOrder.forEach(key => {
                 const value = data[key] !== undefined && data[key] !== null ? data[key] : '';
                 if (key.includes('_ORIGINAL') || key.includes('_TOKENS')) return;
-                if (String(value).trim() === '' && key !== 'ESTUDANTE_CPF' && key !== 'CPF') {
-                    return;
-                }
-                let displayValue = value;
-                if (key === 'ESTUDANTE_CPF' || key === 'CPF') {
-                    displayValue = formatCpf(value);
-                }
-                content += `
-                    <div class="data-box">
-                        <label class="data-label">${formatKeyFunc(key)}</label>
-                        <span class="data-value">${displayValue || '-'}</span>
-                    </div>
-                `;
+                if (String(value).trim() === '' && key !== 'ESTUDANTE_CPF' && key !== 'CPF') return;
+                let displayValue = (key === 'ESTUDANTE_CPF' || key === 'CPF') ? formatCpf(value) : value;
+                content += `<div class="data-box"><label class="data-label">${formatKeyFunc(key)}</label><span class="data-value">${displayValue || '-'}</span></div>`;
             });
             content += `</div>`;
         }
+
         content += `</div>`;
-        if (index < results.length - 1 && (type === 'geral' || type === 'em' || type === 'movimentadosMulti' || type === 'intrarede')) {
+        if (index < results.length - 1) {
             content += `<hr class="student-separator">`;
         }
-        if (index < results.length - 1 && (type === 'frequencia' || type === 'pagamentos')) {
-            content += `<hr style="margin: 15px 0; border: 0; border-top: 1px dashed #ccc;">`;
-        }
     });
+
     resultPanelElement.insertAdjacentHTML('beforeend', content);
 }
 
-// --- FUNÇÕES DE CONSULTA (CPF e ID SGP) ---
-queryButton.addEventListener('click', async () => {
-    const inputValue = cpfInput.value.trim();
+// --- SEÇÃO DE BUSCA HÍBRIDA (VERSÃO FINAL 100% HÍBRIDA) ---
+async function performHybridSearch(searchType, searchValue) {
     const allResultPanels = [queryResultGeral, queryResultEM, queryResultFrequencia, queryResultPagamentos, queryResultMovimentadosMulti, queryResultIntraRede];
     allResultPanels.forEach(panel => {
         clearPanelContent(panel);
         panel.insertAdjacentHTML('beforeend', '<p>Consultando...</p>');
     });
-    if (!inputValue) {
+
+    try {
+        // A promessa da API é criada para AMBOS os tipos de busca (cpf_sgp e nome)
+        const apiSearchPromise = fetch(`http://127.0.0.1:3000/search?field=${searchType}&value=${encodeURIComponent(searchValue)}`)
+            .then(res => res.ok ? res.json() : Promise.reject(`Falha na API (HTTP ${res.status})`))
+            .catch(err => {
+                console.error("Erro na busca via API (Etapa 1):", err);
+                return []; // Retorna um array vazio em caso de erro para não quebrar a aplicação
+            });
+
+        const firestoreSearchPromises = [];
+        const cleanInput = searchValue.replace(/\D/g, '');
+        const isCpf = cleanInput.length === 11;
+        const cpf = isCpf ? cleanInput : null;
+        const sgpId = /^\d+$/.test(searchValue) ? parseInt(searchValue, 10) : searchValue;
+
+        if (searchType === 'cpf_sgp') {
+            // Lógica de busca para a coleção 'Ensino Médio' (schema próprio)
+            const searchEM = async () => {
+                const queries = [];
+                if (cpf) queries.push(db.collection(COLLECTION_EM).where('CPF', '==', cpf).get());
+                queries.push(db.collection(COLLECTION_EM).where('CO_MATRICULA_SGP', '==', sgpId).get());
+                const snapshots = await Promise.all(queries);
+                const allDocs = new Map();
+                snapshots.forEach(snapshot => snapshot.docs.forEach(doc => allDocs.set(doc.id, doc)));
+                return Array.from(allDocs.values()).map(doc => ({ id: doc.id, data: doc.data() }));
+            };
+            // Lógica de busca para 'Movimentados' (schema padrão "Geral")
+            const searchMovimentados = async (collection) => {
+                const queries = [];
+                if (cpf) queries.push(db.collection(collection).where('ESTUDANTE_CPF', '==', cpf).get());
+                queries.push(db.collection(collection).where('ID_SGP_MATRICULA', '==', sgpId).get());
+                const snapshots = await Promise.all(queries);
+                const allDocs = new Map();
+                snapshots.forEach(snapshot => snapshot.docs.forEach(doc => allDocs.set(doc.id, doc)));
+                return Array.from(allDocs.values()).map(doc => ({ id: doc.id, data: doc.data() }));
+            };
+            
+            firestoreSearchPromises.push(searchEM());
+            firestoreSearchPromises.push(searchMovimentados(COLLECTION_MOVIMENTADOS_MULTIMATRICULA));
+            firestoreSearchPromises.push(searchMovimentados(COLLECTION_MOVIMENTADOS_INTRAREDE_DF));
+            // Frequência e Pagamentos (só busca por CPF)
+            firestoreSearchPromises.push( (async () => { if (!cpf) return []; let doc = await db.collection(COLLECTION_FREQUENCIA).doc(`FREQ-HL-${cpf}`).get(); if (!doc.exists) doc = await db.collection(COLLECTION_FREQUENCIA).doc(`FREQ-PD-${cpf}`).get(); return doc.exists ? [{ id: doc.id, data: doc.data() }] : []; })() );
+            firestoreSearchPromises.push( (async () => { if (!cpf) return []; const doc = await db.collection(COLLECTION_PAGAMENTOS).doc(`PAG-${cpf}`).get(); return doc.exists ? [{ id: doc.id, data: doc.data() }] : []; })() );
+
+        } else if (searchType === 'nome') {
+            // Lógica de busca por nome para TODAS as coleções do Firestore
+            const performNameSearch = (collection, field) => db.collection(collection).where(field, '>=', normalizeString(searchValue)).where(field, '<', normalizeString(searchValue) + '\uf8ff').get().then(s => s.docs.map(d => ({ id: d.id, data: d.data() })));
+            
+            firestoreSearchPromises.push(performNameSearch(COLLECTION_EM, 'NOME_ALUNO_NORMALIZED'));
+            firestoreSearchPromises.push(performNameSearch(COLLECTION_MOVIMENTADOS_MULTIMATRICULA, 'ESTUDANTE_NOME_NORMALIZED_MOV_MM'));
+            firestoreSearchPromises.push(performNameSearch(COLLECTION_MOVIMENTADOS_INTRAREDE_DF, 'ESTUDANTE_NOME_NORMALIZED_MOV_IR'));
+            firestoreSearchPromises.push(performNameSearch(COLLECTION_FREQUENCIA, 'NOME_ALUNO_NORMALIZED_FREQ'));
+            firestoreSearchPromises.push(performNameSearch(COLLECTION_PAGAMENTOS, 'NOME_ALUNO_NORMALIZED_PAG'));
+        }
+
+        // Executa a promessa da API e as promessas do Firestore em paralelo
+        const resultsFromPromises = await Promise.all([apiSearchPromise, ...firestoreSearchPromises]);
+
+        const [apiResults, ...firestoreResults] = resultsFromPromises;
+
+        // Desestrutura os resultados do Firestore na ordem correta
+        const [
+            resultsEM,
+            resultsMovMulti,
+            resultsIntraRede,
+            resultsFrequencia,
+            resultsPagamentos
+        ] = firestoreResults;
+
+        // Exibe todos os resultados nos painéis corretos
+        await displayResults(queryResultGeral, apiResults, 'geral');
+        await displayResults(queryResultEM, resultsEM, 'em');
+        await displayResults(queryResultMovimentadosMulti, resultsMovMulti, 'movimentadosMulti');
+        await displayResults(queryResultIntraRede, resultsIntraRede, 'intrarede');
+        await displayResults(queryResultFrequencia, resultsFrequencia, 'frequencia');
+        await displayResults(queryResultPagamentos, resultsPagamentos, 'pagamentos');
+
+    } catch (error) {
+        console.error('Erro geral na busca híbrida:', error);
         allResultPanels.forEach(panel => {
             clearPanelContent(panel);
-            panel.insertAdjacentHTML('beforeend', '<p>Por favor, digite um CPF ou ID SGP para consultar.</p>');
+            panel.insertAdjacentHTML('beforeend', `<p>Ocorreu um erro ao realizar a busca. Verifique o console (F12) para detalhes.</p>`);
         });
-        return;
     }
-    try {
-        const cleanInput = inputValue.replace(/\D/g, ''); // Remove não-dígitos
-        let isCpfSearch = false;
-        let cpfResultsFound = false;
-        if (cleanInput.length === 11) {
-            // Potencial CPF
-            isCpfSearch = true;
-            const cpf = cleanInput;
-            console.log("Tentando modo de busca: CPF", cpf);
-            const fetchByCpf = async (collection, cpfField) => {
-                const snapshot = await db.collection(collection).where(cpfField, '==', cpf).get();
-                return snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
-            };
-            const [resultsGeral, resultsMovMulti, resultsIntraRede] = await Promise.all([
-                fetchByCpf(COLLECTION_GERAL, 'ESTUDANTE_CPF'),
-                fetchByCpf(COLLECTION_MOVIMENTADOS_MULTIMATRICULA, 'ESTUDANTE_CPF'),
-                fetchByCpf(COLLECTION_MOVIMENTADOS_INTRAREDE_DF, 'ESTUDANTE_CPF')
-            ]);
-            const snapshotEM = await db.collection(COLLECTION_EM).where('CPF', '==', cpf).get();
-            const resultsEM = snapshotEM.docs.map(doc => ({ id: doc.id, data: doc.data() }));
-            const seenSgpIdsEM = new Set();
-            const uniqueResultsEM = resultsEM.filter(result => {
-                const sgpId = result.data.CO_MATRICULA_SGP;
-                if (!sgpId || seenSgpIdsEM.has(sgpId)) {
-                    return false;
-                } else {
-                    seenSgpIdsEM.add(sgpId);
-                    return true;
-                }
-            });
-            let docFrequencia = await db.collection(COLLECTION_FREQUENCIA).doc(`FREQ-HL-${cpf}`).get();
-            if (!docFrequencia.exists) { docFrequencia = await db.collection(COLLECTION_FREQUENCIA).doc(`FREQ-PD-${cpf}`).get(); }
-            const resultsFrequencia = docFrequencia.exists ? [{ id: docFrequencia.id, data: docFrequencia.data() }] : [];
-            const docPagamentos = await db.collection(COLLECTION_PAGAMENTOS).doc(`PAG-${cpf}`).get();
-            const resultsPagamentos = docPagamentos.exists ? [{ id: docPagamentos.id, data: docPagamentos.data() }] : [];
-            if (resultsGeral.length > 0 || uniqueResultsEM.length > 0 || resultsFrequencia.length > 0 || resultsPagamentos.length > 0 || resultsMovMulti.length > 0 || resultsIntraRede.length > 0) {
-                cpfResultsFound = true;
-                const dataAtualizacaoEM = uniqueResultsEM.length > 0 ? (uniqueResultsEM[0].data.DATA_IMPORTACAO_ARQUIVO || '') : '';
-                const dataAtualizacaoFrequencia = docFrequencia.exists ? (docFrequencia.data().DATA_ATUALIZACAO_ARQUIVO || docFrequencia.data().DATA_IMPORTACAO_ARQUIVO) : '';
-                const dataAtualizacaoPagamentos = docPagamentos.exists ? docPagamentos.data().DATA_IMPORTACAO_ARQUIVO : '';
-                await displayResults(queryResultGeral, resultsGeral, 'geral');
-                await displayResults(queryResultEM, uniqueResultsEM, 'em', dataAtualizacaoEM);
-                await displayResults(queryResultFrequencia, resultsFrequencia, 'frequencia', dataAtualizacaoFrequencia);
-                await displayResults(queryResultPagamentos, resultsPagamentos, 'pagamentos', dataAtualizacaoPagamentos);
-                await displayResults(queryResultMovimentadosMulti, resultsMovMulti, 'movimentadosMulti');
-                await displayResults(queryResultIntraRede, resultsIntraRede, 'intrarede');
-            }
-        }
-        // Se não foi uma busca por CPF OU se foi uma busca por CPF mas não retornou resultados, tenta como ID SGP
-        if (!isCpfSearch || !cpfResultsFound) {
-            const sgpIdRaw = inputValue; // Mantém o valor original
-            // Tenta converter para número se for puramente numérico. Senão, mantém como string.
-            const sgpId = /^\d+$/.test(sgpIdRaw) ? parseInt(sgpIdRaw, 10) : sgpIdRaw;
-            console.log(`Tentando modo de busca: ID SGP com "${sgpIdRaw}" (valor para busca: ${sgpId}, tipo: ${typeof sgpId})`);
-            const fetchBySgpId = async (collection, sgpIdField) => {
-                const snapshot = await db.collection(collection).where(sgpIdField, '==', sgpId).get();
-                return snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
-            };
-            const [
-                resultsGeralSgp,
-                resultsEMSgp,
-                resultsMovMultiSgp,
-                resultsIntraRedeSgp
-            ] = await Promise.all([
-                fetchBySgpId(COLLECTION_GERAL, 'ID_SGP_MATRICULA'),
-                fetchBySgpId(COLLECTION_EM, 'CO_MATRICULA_SGP'),
-                fetchBySgpId(COLLECTION_MOVIMENTADOS_MULTIMATRICULA, 'ID_SGP_MATRICULA'),
-                fetchBySgpId(COLLECTION_MOVIMENTADOS_INTRAREDE_DF, 'ID_SGP_MATRICULA')
-            ]);
-            const seenSgpIdsEMSgp = new Set();
-            const uniqueResultsEMSgp = resultsEMSgp.filter(result => {
-                const currentSgpId = result.data.CO_MATRICULA_SGP;
-                if (!currentSgpId || seenSgpIdsEMSgp.has(currentSgpId)) {
-                    return false;
-                } else {
-                    seenSgpIdsEMSgp.add(currentSgpId);
-                    return true;
-                }
-            });
-            const dataAtualizacaoEM = uniqueResultsEMSgp.length > 0 ? (uniqueResultsEMSgp[0].data.DATA_IMPORTACAO_ARQUIVO || '') : '';
-            await displayResults(queryResultGeral, resultsGeralSgp, 'geral');
-            await displayResults(queryResultEM, uniqueResultsEMSgp, 'em', dataAtualizacaoEM);
-            await displayResults(queryResultMovimentadosMulti, resultsMovMultiSgp, 'movimentadosMulti');
-            await displayResults(queryResultIntraRede, resultsIntraRedeSgp, 'intrarede');
-            await displayResults(queryResultFrequencia, [], 'frequencia');
-            await displayResults(queryResultPagamentos, [], 'pagamentos');
-            const allPanelsEmpty = allResultPanels.every(panel => {
-                const children = panel.children;
-                if (children.length === 1 && children[0].classList.contains('panel-title')) return true;
-                if (children.length === 2 && children[1].textContent.includes('Nenhum resultado encontrado')) return true;
-                return false;
-            });
-            if (allPanelsEmpty) {
-                allResultPanels.forEach(panel => {
-                    clearPanelContent(panel);
-                    panel.insertAdjacentHTML('beforeend', '<p>Nenhum resultado encontrado para o valor informado (CPF ou ID SGP).</p>');
-                });
-            }
-        }
-    } catch (error) {
-        console.error('Erro ao consultar:', error);
-        allResultPanels.forEach(panel => { clearPanelContent(panel); panel.insertAdjacentHTML('beforeend', `<p>Erro ao consultar: ${error.message}</p>`); });
-    }
+}
+
+// Listeners para os botões de busca
+queryButton.addEventListener('click', () => {
+    const inputValue = cpfInput.value.trim();
+    if (inputValue) performHybridSearch('cpf_sgp', inputValue);
+    else alert('Por favor, digite um CPF ou ID SGP.');
 });
 
+queryByNameButton.addEventListener('click', () => {
+    const nameToQuery = nameInput.value.trim();
+    if (nameToQuery) performHybridSearch('nome', nameToQuery);
+    else alert('Por favor, digite um nome para consultar.');
+});
+
+// Listener para o input de CPF
 cpfInput.addEventListener('input', (event) => {
     event.target.value = event.target.value.replace(/\D/g, '');
 });
 
-// --- FUNÇÃO DE CONSULTA POR NOME (REFINADA) ---
-queryByNameButton.addEventListener('click', async () => {
-    const nameToQuery = nameInput.value.trim();
-    const allResultPanels = [queryResultGeral, queryResultEM, queryResultFrequencia, queryResultPagamentos, queryResultMovimentadosMulti, queryResultIntraRede];
-    allResultPanels.forEach(panel => {
-        clearPanelContent(panel);
-        panel.insertAdjacentHTML('beforeend', '<p>Consultando...</p>');
-    });
-    if (!nameToQuery) {
-        allResultPanels.forEach(panel => {
-            clearPanelContent(panel);
-            panel.insertAdjacentHTML('beforeend', '<p>Por favor, digite um nome para consultar.</p>');
-        });
-        return;
-    }
-    try {
-        const normalizedQuery = normalizeString(nameToQuery);
-        const performRefinedNameSearch = async (collectionName, nameFieldNormalized) => {
-            const endStr = normalizedQuery + '\uf8ff';
-            const querySnapshot = await db.collection(collectionName)
-                .where(nameFieldNormalized, '>=', normalizedQuery)
-                .where(nameFieldNormalized, '<', endStr)
-                .get();
-            return querySnapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
-        };
-        const [
-            resultsGeral,
-            resultsEM,
-            resultsFrequencia,
-            resultsPagamentos,
-            resultsMovimentadosMulti,
-            resultsIntraRede
-        ] = await Promise.all([
-            performRefinedNameSearch(COLLECTION_GERAL, 'ESTUDANTE_NOME_NORMALIZED'),
-            performRefinedNameSearch(COLLECTION_EM, 'NOME_ALUNO_NORMALIZED'),
-            performRefinedNameSearch(COLLECTION_FREQUENCIA, 'NOME_ALUNO_NORMALIZED_FREQ'),
-            performRefinedNameSearch(COLLECTION_PAGAMENTOS, 'NOME_ALUNO_NORMALIZED_PAG'),
-            performRefinedNameSearch(COLLECTION_MOVIMENTADOS_MULTIMATRICULA, 'ESTUDANTE_NOME_NORMALIZED_MOV_MM'),
-            performRefinedNameSearch(COLLECTION_MOVIMENTADOS_INTRAREDE_DF, 'ESTUDANTE_NOME_NORMALIZED_MOV_IR')
-        ]);
-        await displayResults(queryResultGeral, resultsGeral, 'geral');
-        const dataAtualizacaoEMForDisplay = resultsEM.length > 0 ? resultsEM[0].data.DATA_IMPORTACAO_ARQUIVO : '';
-        await displayResults(queryResultEM, resultsEM, 'em', dataAtualizacaoEMForDisplay);
-        const dataAtualizacaoFrequenciaForDisplay = resultsFrequencia.length > 0 ? (resultsFrequencia[0].data.DATA_ATUALIZACAO_ARQUIVO || resultsFrequencia[0].data.DATA_IMPORTACAO_ARQUIVO) : '';
-        await displayResults(queryResultFrequencia, resultsFrequencia, 'frequencia', dataAtualizacaoFrequenciaForDisplay);
-        const dataAtualizacaoPagamentosForDisplay = resultsPagamentos.length > 0 ? resultsPagamentos[0].data.DATA_IMPORTACAO_ARQUIVO : '';
-        await displayResults(queryResultPagamentos, resultsPagamentos, 'pagamentos', dataAtualizacaoPagamentosForDisplay);
-        await displayResults(queryResultMovimentadosMulti, resultsMovimentadosMulti, 'movimentadosMulti');
-        await displayResults(queryResultIntraRede, resultsIntraRede, 'intrarede');
-    } catch (error) {
-        console.error('Erro ao consultar por nome:', error);
-        allResultPanels.forEach(panel => {
-            clearPanelContent(panel);
-            panel.insertAdjacentHTML('beforeend', `<p>Erro ao consultar por nome: ${error.message}</p>`);
-        });
-    }
-});
+// ############ FIM DO BLOCO DE CÓDIGO FINAL (VERSÃO 100% HÍBRIDA) ############
+
+
 
 cpfInput.addEventListener('input', (event) => {
     event.target.value = event.target.value.replace(/\D/g, '');
@@ -882,11 +778,22 @@ function handleTabClick(event) {
     event.target.classList.add('active');
     document.getElementById(`tab-content-${tabId}`).classList.add('active');
 }
-// Garante que o DOM está completamente carregado antes de adicionar listeners
+// --- PONTO DE ENTRADA PRINCIPAL DO SCRIPT ---
 document.addEventListener('DOMContentLoaded', () => {
-    // Inicializa os listeners de autenticação, agora passando a instância do DB.
-    initAuthListeners(db); // <-- A ÚNICA MUDANÇA É AQUI
+    initAuthListeners(db);
 
+    const cpfInput = document.getElementById('cpfInput');
+    const queryButton = document.getElementById('queryButton');
+    const nameInput = document.getElementById('nameInput');
+    const queryByNameButton = document.getElementById('queryByNameButton');
+    const queryResultGeral = document.getElementById('queryResultGeral');
+    const queryResultEM = document.getElementById('queryResultEM');
+    const queryResultFrequencia = document.getElementById('queryResultFrequencia');
+    const queryResultPagamentos = document.getElementById('queryResultPagamentos');
+    const queryResultMovimentadosMulti = document.getElementById('queryResultMovimentadosMulti');
+    const queryResultIntraRede = document.getElementById('queryResultIntraRede');
+    
+    
     // Adiciona os event listeners para as abas
     const tabButtons = document.querySelectorAll('.tab-button');
 });

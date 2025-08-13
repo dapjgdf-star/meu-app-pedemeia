@@ -39,6 +39,7 @@ bower_components
 # DADOS DO EMULADOR (MUITO IMPORTANTE IGNORAR)
 firebase-emulator-data/
 firebase-emulator-export/
+firebase-emulator-data-completa/
 *.json.gz
 
 # Deixe comentado para que todos do time usem o mesmo projeto Firebase
@@ -53,7 +54,8 @@ dist/
 build/Release
 
 # Dados de entrada e planilhas (não fazem parte do código-fonte)
-/Data/
+/Data/  # Ignora a pasta Data por padrão...
+!/Data/*.json # ...MAS NÃO ignore (crie uma exceção para) qualquer arquivo .json dentro dela.
 *.xlsx
 *.csv
 
